@@ -10,8 +10,23 @@ const app = express();
 
 // Security middleware
 app.use(helmet());
+
+// ─── CORS: allow localhost (dev) + production frontend URLs ──────────────────
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:3000',
+  'https://smart-resume-builder-284cc.web.app',
+  'https://smart-resume-builder-284cc.firebaseapp.com',
+  process.env.CLIENT_URL // set this on Render/Railway to your frontend URL
+].filter(Boolean);
+
 app.use(cors({
-  origin: ['http://localhost:5173', 'http://localhost:3000'],
+  origin(origin, callback) {
+    // Allow non-browser requests (health checks, curl) which have no Origin header
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error(`Not allowed by CORS: ${origin}`));
+  },
   credentials: true
 }));
 
@@ -153,7 +168,8 @@ function setupInMemoryRoutes(app) {
   app.post('/api/resumes', authMw, (req, res) => {
     const id = genId();
     const now = new Date().toISOString();
-    const data = { ...req.body, _id: id, userId: req.user.id, createdAt: now, updatedAt: now,
+    const data = {
+      ...req.body, _id: id, userId: req.user.id, createdAt: now, updatedAt: now,
       atsScore: calculateATSScore(req.body),
       personalInfo: req.body.personalInfo || { name: '', email: '', phone: '', location: '', linkedin: '', github: '', website: '', summary: '' },
       education: req.body.education || [], experience: req.body.experience || [], skills: req.body.skills || [],

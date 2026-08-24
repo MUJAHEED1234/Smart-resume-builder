@@ -1,0 +1,25 @@
+# Render Blueprint — deploys the Express backend as a free web service.
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: smart-resume-builder-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Auto-generates a secure random secret on first deploy
+      - key: JWT_SECRET
+        generateValue: true
+      # Optional: paste your MongoDB Atlas connection string in the Render
+      # dashboard after the first deploy. Without it, the API runs with
+      # in-memory storage (data resets on restart).
+      - key: MONGODB_URI
+        sync: false
+      # Your Firebase Hosting frontend URL (used for CORS)
+      - key: CLIENT_URL
+        value: https://smart-resume-builder-284cc.web.app
